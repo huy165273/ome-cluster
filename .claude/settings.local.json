@@ -2,7 +2,9 @@
   "permissions": {
     "allow": [
       "WebSearch",
-      "WebFetch(domain:docs.ovenmediaengine.com)"
+      "WebFetch(domain:docs.ovenmediaengine.com)",
+      "Bash(docker-compose:*)",
+      "Bash(docker logs:*)"
     ],
     "deny": [],
     "ask": []

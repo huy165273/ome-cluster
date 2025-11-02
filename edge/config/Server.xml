@@ -105,6 +105,7 @@
                     <!--
                         QUAN TRỌNG: Edge CẦN OVT Provider để pull stream từ Origin
                         Origins section chỉ định nơi pull, Providers thực hiện việc pull
+                        Edge KHÔNG transcode - chỉ relay streams từ Origin
                     -->
                     <Providers>
                         <OVT />

@@ -79,7 +79,7 @@
 
                     <!-- Output Profiles -->
                     <OutputProfiles>
-                        <!-- Profile 1: Bypass - Dùng cho LLHLS -->
+                        <!-- Profile 1: Bypass AAC - cho stream gốc -->
                         <OutputProfile>
                             <Name>bypass</Name>
                             <OutputStreamName>${OriginStreamName}</OutputStreamName>
@@ -93,10 +93,10 @@
                             </Encodes>
                         </OutputProfile>
 
-                        <!-- Profile 2: WebRTC - Transcode audio sang Opus -->
+                        <!-- Profile 2: Transcode to Opus - tạo stream_opus -->
                         <OutputProfile>
-                            <Name>webrtc</Name>
-                            <OutputStreamName>${OriginStreamName}_webrtc</OutputStreamName>
+                            <Name>opus</Name>
+                            <OutputStreamName>${OriginStreamName}_opus</OutputStreamName>
                             <Encodes>
                                 <Audio>
                                     <Codec>opus</Codec>
@@ -121,15 +121,15 @@
                         <AppWorkerCount>2</AppWorkerCount>
                         <StreamWorkerCount>2</StreamWorkerCount>
 
-                        <!-- OVT Publisher - QUAN TRỌNG: Để Edge pull -->
+                        <!-- OVT Publisher - Serve all output streams -->
                         <OVT />
 
-                        <!-- WebRTC Publisher - Optional -->
+                        <!-- WebRTC Publisher -->
                         <WebRTC>
                             <Timeout>30000</Timeout>
                         </WebRTC>
 
-                        <!-- LLHLS Publisher - Optional -->
+                        <!-- LLHLS Publisher -->
                         <LLHLS>
                             <ChunkDuration>0.5</ChunkDuration>
                             <SegmentDuration>6</SegmentDuration>

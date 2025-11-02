@@ -4,16 +4,17 @@
 
 ```bash
 # 1. Khởi động
+docker-compose -f docker-compose-simple.yml down
 docker-compose -f docker-compose-simple.yml up -d
 
 # 2. Push stream (AAC audio)
 scripts\push-stream.bat C:\Users\ADMIN\Downloads\video.mp4
 
 # 3. Test
-scripts\test-webrtc-transcode.bat
+scripts\test-final.bat
 
-# 4. Play URL
-ws://localhost:4333/app/stream_webrtc
+# 4. Play WebRTC từ Origin (Opus)
+ws://localhost:3333/app/stream
 ```
 
 ---
@@ -50,22 +51,16 @@ curl -H "Authorization: Basic b21lLXRlc3QtdG9rZW4=" http://localhost:8081/v1/vho
 
 ## 🎮 Play URLs
 
-### WebRTC (Opus - Transcoded)
+### WebRTC (Origin auto-transcode AAC → Opus)
 ```
-Origin: ws://localhost:3333/app/stream_webrtc
-Edge:   ws://localhost:4333/app/stream_webrtc  ← SỬ DỤNG
+Origin: ws://localhost:3333/app/stream  ← SỬ DỤNG (Origin transcode Opus)
+Edge:   ws://localhost:4333/app/stream  (KHÔNG hoạt động - AAC không compatible)
 ```
 
-### LLHLS (AAC - Original)
+### LLHLS (AAC - Works fine)
 ```
 Origin: http://localhost:8080/app/stream/llhls.m3u8
-Edge:   http://localhost:9080/app/stream/llhls.m3u8
-```
-
-### LLHLS (Opus - Transcoded)
-```
-Origin: http://localhost:8080/app/stream_webrtc/llhls.m3u8
-Edge:   http://localhost:9080/app/stream_webrtc/llhls.m3u8
+Edge:   http://localhost:9080/app/stream/llhls.m3u8  ← SỬ DỤNG
 ```
 
 ---
@@ -79,7 +74,7 @@ Edge:   http://localhost:9080/app/stream_webrtc/llhls.m3u8
 [
   {
     "type": "webrtc",
-    "file": "ws://localhost:4333/app/stream_webrtc"
+    "file": "ws://localhost:3333/app/stream"
   }
 ]
 ```
@@ -89,32 +84,33 @@ Edge:   http://localhost:9080/app/stream_webrtc/llhls.m3u8
 ## ❗ QUAN TRỌNG
 
 ### ✅ ĐÚNG
-- Push AAC qua RTMP
-- Play `stream_webrtc` cho WebRTC
-- URL kết thúc: `...app/stream_webrtc`
+- Push AAC qua RTMP (RTMP hỗ trợ AAC)
+- Origin auto-transcode AAC → Opus cho WebRTC Publisher
+- Play WebRTC từ Origin: `ws://localhost:3333/app/stream`
+- Play LLHLS từ Edge: `http://localhost:9080/app/stream/llhls.m3u8`
 
 ### ❌ SAI
-- ~~Push Opus qua RTMP~~ (RTMP không hỗ trợ!)
-- ~~Play `stream` cho WebRTC~~ (AAC không tương thích!)
-- ~~URL: `...app/stream`~~ (Thiếu `_webrtc`!)
+- ~~Push Opus qua RTMP~~ (RTMP không hỗ trợ Opus!)
+- ~~Play WebRTC từ Edge~~ (Edge pull AAC, không compatible với WebRTC!)
+- ~~Cần stream_webrtc~~ (Không cần - cùng stream name, khác profile!)
 
 ---
 
 ## 🔍 Troubleshooting
 
-### Không thấy stream_webrtc?
+### Edge output vẫn là AAC, chưa transcode Opus?
 ```bash
-# Check Origin logs
-docker logs ome-origin --tail 50 | findstr "stream_webrtc"
+# Check Edge logs
+docker logs ome-edge --tail 50 | findstr /I "transcode"
 
-# Restart Origin
-docker restart ome-origin
+# Restart Edge để load config mới
+docker restart ome-edge
 ```
 
-### Edge không pull được?
+### Edge không pull được từ Origin?
 ```bash
 # Trigger Edge pull
-curl http://localhost:9080/app/stream_webrtc/llhls.m3u8
+curl http://localhost:9080/app/stream/llhls.m3u8
 timeout /t 3
 
 # Check Edge streams
@@ -122,18 +118,33 @@ curl -H "Authorization: Basic b21lLXRlc3QtdG9rZW4=" http://localhost:9081/v1/vho
 ```
 
 ### WebRTC không play?
-1. Verify stream_webrtc có Opus audio
-2. Check URL đúng: `stream_webrtc` (không phải `stream`)
-3. Try Origin trước: `ws://localhost:3333/app/stream_webrtc`
+1. Verify Edge output là Opus:
+   ```bash
+   curl -H "Authorization: Basic b21lLXRlc3QtdG9rZW4=" http://localhost:9081/v1/vhosts/default/apps/app/streams/stream | jq ".response.output.tracks"
+   ```
+2. Check URL đúng: `ws://localhost:4333/app/stream`
+3. Restart Edge nếu cần: `docker restart ome-edge`
 
 ---
 
 ## 📚 Tài Liệu Đầy Đủ
 
-- **SOLUTION-FINAL.md** - Giải pháp chi tiết
-- **scripts/test-webrtc-transcode.bat** - Script test tự động
-- **origin/config/Server.xml:96-111** - OutputProfile "webrtc"
+- **SOLUTION-CORRECT.md** - Giải pháp cuối cùng đúng nhất
+- **scripts/test-final.bat** - Script test tự động
+- **origin/config/Server.xml** - Publisher-specific OutputProfiles
 
 ---
 
-**2 Streams, 2 Codecs, 2 Protocols - Origin Tự Động Xử Lý!** ✨
+## 🎓 Kiến Trúc
+
+```
+ffmpeg (AAC) ──RTMP──> Origin ──┬──OVT (AAC)──> Edge ──LLHLS──> Viewers
+                  :1935          │     :9000        │
+                                 │               LLHLS works
+                                 │
+                                 └──WebRTC (Opus)──> Viewers
+                                      :3333
+                               Origin transcode AAC→Opus
+```
+
+**Origin: Publisher-Specific Profiles = Giải pháp đúng!** ✨
