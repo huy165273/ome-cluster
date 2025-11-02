@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Server version="8">
+    <Name>OME-Origin</Name>
+    <Type>origin</Type>
+    <IP>*</IP>
+
+    <!-- Binding configuration -->
+    <Bind>
+        <!-- API Server for monitoring and management -->
+        <Managers>
+            <API>
+                <Port>8081</Port>
+                <WorkerCount>1</WorkerCount>
+            </API>
+        </Managers>
+
+        <!-- Input Providers -->
+        <Providers>
+            <!-- RTMP Provider - Nhận stream từ ffmpeg -->
+            <RTMP>
+                <Port>1935</Port>
+                <WorkerCount>2</WorkerCount>
+            </RTMP>
+        </Providers>
+
+        <!-- Output Publishers -->
+        <Publishers>
+            <!-- OVT Publisher - Để Edge pull stream -->
+            <OVT>
+                <Port>9000</Port>
+                <WorkerCount>2</WorkerCount>
+            </OVT>
+
+            <!-- WebRTC Publisher - Optional, cho test trực tiếp từ Origin -->
+            <WebRTC>
+                <Signalling>
+                    <Port>3333</Port>
+                    <TLSPort>3334</TLSPort>
+                    <WorkerCount>1</WorkerCount>
+                </Signalling>
+                <IceCandidates>
+                    <IceCandidate>*:10000-10005/udp</IceCandidate>
+                </IceCandidates>
+            </WebRTC>
+
+            <!-- LLHLS Publisher - Optional, cho test trực tiếp từ Origin -->
+            <LLHLS>
+                <Port>8080</Port>
+                <WorkerCount>1</WorkerCount>
+            </LLHLS>
+        </Publishers>
+    </Bind>
+
+    <!-- Managers - API Configuration -->
+    <Managers>
+        <API>
+            <AccessToken>ome-test-token</AccessToken>
+        </API>
+    </Managers>
+
+    <!-- Virtual Hosts -->
+    <VirtualHosts>
+        <VirtualHost>
+            <Name>default</Name>
+
+            <!-- Host Names -->
+            <Host>
+                <Names>
+                    <Name>*</Name>
+                </Names>
+            </Host>
+
+            <!-- Applications -->
+            <Applications>
+                <!-- Application "app" - Tên app theo yêu cầu -->
+                <Application>
+                    <Name>app</Name>
+                    <Type>live</Type>
+
+                    <!-- Output Profiles -->
+                    <OutputProfiles>
+                        <!-- Profile 1: Bypass - Dùng cho LLHLS -->
+                        <OutputProfile>
+                            <Name>bypass</Name>
+                            <OutputStreamName>${OriginStreamName}</OutputStreamName>
+                            <Encodes>
+                                <Audio>
+                                    <Bypass>true</Bypass>
+                                </Audio>
+                                <Video>
+                                    <Bypass>true</Bypass>
+                                </Video>
+                            </Encodes>
+                        </OutputProfile>
+
+                        <!-- Profile 2: WebRTC - Transcode audio sang Opus -->
+                        <OutputProfile>
+                            <Name>webrtc</Name>
+                            <OutputStreamName>${OriginStreamName}_webrtc</OutputStreamName>
+                            <Encodes>
+                                <Audio>
+                                    <Codec>opus</Codec>
+                                    <Bitrate>128000</Bitrate>
+                                    <Samplerate>48000</Samplerate>
+                                    <Channel>2</Channel>
+                                </Audio>
+                                <Video>
+                                    <Bypass>true</Bypass>
+                                </Video>
+                            </Encodes>
+                        </OutputProfile>
+                    </OutputProfiles>
+
+                    <!-- Providers - Chấp nhận RTMP input -->
+                    <Providers>
+                        <RTMP />
+                    </Providers>
+
+                    <!-- Publishers - Enable OVT, WebRTC, LLHLS -->
+                    <Publishers>
+                        <AppWorkerCount>2</AppWorkerCount>
+                        <StreamWorkerCount>2</StreamWorkerCount>
+
+                        <!-- OVT Publisher - QUAN TRỌNG: Để Edge pull -->
+                        <OVT />
+
+                        <!-- WebRTC Publisher - Optional -->
+                        <WebRTC>
+                            <Timeout>30000</Timeout>
+                        </WebRTC>
+
+                        <!-- LLHLS Publisher - Optional -->
+                        <LLHLS>
+                            <ChunkDuration>0.5</ChunkDuration>
+                            <SegmentDuration>6</SegmentDuration>
+                            <SegmentCount>10</SegmentCount>
+                        </LLHLS>
+                    </Publishers>
+                </Application>
+            </Applications>
+        </VirtualHost>
+    </VirtualHosts>
+</Server>

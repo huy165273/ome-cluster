@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Server version="8">
+    <Name>OME-Edge</Name>
+    <Type>edge</Type>
+    <IP>*</IP>
+
+    <!-- Binding configuration -->
+    <Bind>
+        <!--
+            QUAN TRỌNG: Edge KHÔNG cần Providers/OVT
+            Edge chỉ pull stream từ Origin qua Origins section
+        -->
+
+        <!-- Output Publishers -->
+        <Publishers>
+            <!-- WebRTC Publisher - Phục vụ viewers -->
+            <WebRTC>
+                <Signalling>
+                    <Port>3333</Port>
+                    <TLSPort>3334</TLSPort>
+                    <WorkerCount>4</WorkerCount>
+                </Signalling>
+                <IceCandidates>
+                    <IceCandidate>*:10000-10100/udp</IceCandidate>
+                </IceCandidates>
+            </WebRTC>
+
+            <!-- LLHLS Publisher - Phục vụ viewers -->
+            <LLHLS>
+                <Port>8080</Port>
+                <WorkerCount>2</WorkerCount>
+            </LLHLS>
+        </Publishers>
+    </Bind>
+
+    <!-- Virtual Hosts -->
+    <VirtualHosts>
+        <VirtualHost>
+            <Name>default</Name>
+
+            <!-- Host Names -->
+            <Host>
+                <Names>
+                    <Name>*</Name>
+                    <Name>localhost</Name>
+                </Names>
+            </Host>
+
+            <!-- Origins Configuration - Cấu hình pull từ Origin -->
+            <Origins>
+                <!-- Properties -->
+                <Properties>
+                    <!-- Timeout nếu không nhận được input từ Origin -->
+                    <NoInputFailoverTimeout>3000</NoInputFailoverTimeout>
+                    <!-- Timeout để xóa stream không sử dụng -->
+                    <UnusedStreamDeletionTimeout>60000</UnusedStreamDeletionTimeout>
+                </Properties>
+
+                <!-- Origin Configuration - Pull từ Origin server -->
+                <Origin>
+                    <!-- Location: Path mà user request trên Edge -->
+                    <Location>/app</Location>
+
+                    <!-- Pass: Nơi pull stream từ Origin -->
+                    <Pass>
+                        <!-- Scheme: ovt cho OvenMediaEngine Origin -->
+                        <Scheme>ovt</Scheme>
+
+                        <!-- URLs: Địa chỉ Origin server -->
+                        <Urls>
+                            <!--
+                                Format: origin:9000/app
+                                - origin: hostname của Origin container
+                                - 9000: OVT port của Origin
+                                - /app: application name trên Origin
+                            -->
+                            <Url>origin:9000/app</Url>
+                        </Urls>
+                    </Pass>
+                </Origin>
+            </Origins>
+
+            <!-- Applications -->
+            <Applications>
+                <!-- Application "app" - Khớp với Origin -->
+                <Application>
+                    <Name>app</Name>
+                    <Type>live</Type>
+
+                    <!--
+                        QUAN TRỌNG: Edge KHÔNG có Providers
+                        Stream được pull từ Origin qua Origins section
+                    -->
+
+                    <!-- Publishers - Phục vụ viewers -->
+                    <Publishers>
+                        <AppWorkerCount>4</AppWorkerCount>
+                        <StreamWorkerCount>8</StreamWorkerCount>
+
+                        <!-- WebRTC Publisher -->
+                        <WebRTC>
+                            <Timeout>30000</Timeout>
+                        </WebRTC>
+
+                        <!-- LLHLS Publisher -->
+                        <LLHLS>
+                            <ChunkDuration>0.5</ChunkDuration>
+                            <SegmentDuration>6</SegmentDuration>
+                            <SegmentCount>10</SegmentCount>
+                            <CrossDomains>
+                                <Url>*</Url>
+                            </CrossDomains>
+                        </LLHLS>
+                    </Publishers>
+                </Application>
+            </Applications>
+        </VirtualHost>
+    </VirtualHosts>
+</Server>

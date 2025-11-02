@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Server version="8">
+    <Name>OME-Edge</Name>
+    <Type>edge</Type>
+    <IP>*</IP>
+    
+    <Bind>
+
+        <Providers>
+            <OVT>
+                <Port>9000</Port>
+            </OVT>
+        </Providers>
+
+        <Publishers>
+            <WebRTC>
+                <Signalling>
+                    <Port>3333</Port>
+                    <TLSPort>3334</TLSPort>
+                    <WorkerCount>8</WorkerCount>
+                </Signalling>
+                <IceCandidates>
+                    <IceCandidate>*:10000-10100/udp</IceCandidate>
+                </IceCandidates>
+            </WebRTC>
+            
+            <LLHLS>
+                <Port>8080</Port>
+                <WorkerCount>2</WorkerCount>
+            </LLHLS>
+        </Publishers>
+
+    </Bind>
+    
+    <VirtualHosts>
+        <VirtualHost>
+            <Name>default</Name>
+            
+            <Host>
+                <Names>
+                    <Name>*</Name>
+                    <Name>localhost</Name>
+                </Names>
+            </Host>
+            
+            <Origins>
+                <Origin>
+                    <Location>/live</Location>
+                    <Pass>
+                        <Scheme>ovt</Scheme>
+                        <Urls>
+                            <Url>ome-origin-01:9000</Url>
+                        </Urls>
+                    </Pass>
+                </Origin>
+            </Origins>
+            
+            <Applications>
+                <Application>
+                    <Name>live</Name>
+                    <Type>live</Type>
+
+                    <Providers>
+                        <OVT/>
+                    </Providers>
+                    
+                    <Publishers>
+                        <AppWorkerCount>8</AppWorkerCount>
+                        <StreamWorkerCount>16</StreamWorkerCount>
+                        
+                        <WebRTC>
+                            <Timeout>30000</Timeout>
+                        </WebRTC>
+                        
+                        <LLHLS>
+                            <ChunkDuration>0.5</ChunkDuration>
+                            <SegmentDuration>6</SegmentDuration>
+                            <SegmentCount>10</SegmentCount>
+                            <CrossDomains>
+                                <Url>*</Url>
+                            </CrossDomains>
+                        </LLHLS>
+                    </Publishers>
+                </Application>
+            </Applications>
+        </VirtualHost>
+    </VirtualHosts>
+</Server>

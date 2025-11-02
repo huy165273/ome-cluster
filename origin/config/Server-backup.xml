@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Server version="8">
+    <Name>OME-Origin-01</Name>
+    <Type>origin</Type>
+    <IP>*</IP>
+    
+    <Bind>
+        <!-- Input Providers -->
+        <Providers>
+            <RTMP>
+                <Port>1935</Port>
+                <WorkerCount>4</WorkerCount>
+            </RTMP>
+            
+            <SRT>
+                <Port>9999</Port>
+                <WorkerCount>2</WorkerCount>
+            </SRT>
+        </Providers>
+        
+        <!-- Output Publishers -->
+        <Publishers>
+            <OVT>
+                <Port>9000</Port>
+                <WorkerCount>4</WorkerCount>
+            </OVT>
+            
+            <LLHLS>
+                <Port>8080</Port>
+                <TLSPort>8443</TLSPort>
+                <WorkerCount>2</WorkerCount>
+            </LLHLS>
+            
+            <WebRTC>
+                <Signalling>
+                    <Port>3333</Port>
+                    <TLSPort>3334</TLSPort>
+                    <WorkerCount>2</WorkerCount>
+                </Signalling>
+                <IceCandidates>
+                    <IceCandidate>*:10000-10005/udp</IceCandidate>
+                </IceCandidates>
+            </WebRTC>
+        </Publishers>
+    </Bind>
+    
+    <VirtualHosts>
+        <VirtualHost>
+            <Name>default</Name>
+            
+            <Host>
+                <Names>
+                    <Name>*</Name>
+                </Names>
+            </Host>
+            
+            <Applications>
+                <Application>
+                    <Name>live</Name>
+                    <Type>live</Type>
+                    
+                    <OutputProfiles>
+                        <OutputProfile>
+                            <Name>1080p</Name>
+                            <OutputStreamName>${OriginStreamName}_1080p</OutputStreamName>
+                            <Encodes>
+                                <Audio>
+                                    <Codec>opus</Codec>
+                                    <Bitrate>128000</Bitrate>
+                                    <Samplerate>48000</Samplerate>
+                                    <Channel>2</Channel>
+                                </Audio>
+                                <Video>
+                                    <Codec>h264</Codec>
+                                    <Width>1920</Width>
+                                    <Height>1080</Height>
+                                    <Bitrate>3000000</Bitrate>
+                                    <Framerate>30</Framerate>
+                                    <Preset>faster</Preset>
+                                    <Profile>high</Profile>
+                                </Video>
+                            </Encodes>
+                        </OutputProfile>
+                        
+                        <OutputProfile>
+                            <Name>720p</Name>
+                            <OutputStreamName>${OriginStreamName}_720p</OutputStreamName>
+                            <Encodes>
+                                <Audio>
+                                    <Bypass>true</Bypass>
+                                </Audio>
+                                <Video>
+                                    <Codec>h264</Codec>
+                                    <Width>1280</Width>
+                                    <Height>720</Height>
+                                    <Bitrate>2000000</Bitrate>
+                                    <Framerate>30</Framerate>
+                                    <Preset>faster</Preset>
+                                    <Profile>main</Profile>
+                                </Video>
+                            </Encodes>
+                        </OutputProfile>
+                        
+                        <OutputProfile>
+                            <Name>480p</Name>
+                            <OutputStreamName>${OriginStreamName}_480p</OutputStreamName>
+                            <Encodes>
+                                <Audio>
+                                    <Bypass>true</Bypass>
+                                </Audio>
+                                <Video>
+                                    <Codec>h264</Codec>
+                                    <Width>854</Width>
+                                    <Height>480</Height>
+                                    <Bitrate>1000000</Bitrate>
+                                    <Framerate>30</Framerate>
+                                    <Preset>faster</Preset>
+                                    <Profile>main</Profile>
+                                </Video>
+                            </Encodes>
+                        </OutputProfile>
+                        
+                        <OutputProfile>
+                            <Name>bypass</Name>
+                            <OutputStreamName>${OriginStreamName}</OutputStreamName>
+                            <Encodes>
+                                <Audio>
+                                    <Bypass>true</Bypass>
+                                </Audio>
+                                <Video>
+                                    <Bypass>true</Bypass>
+                                </Video>
+                            </Encodes>
+                        </OutputProfile>
+                    </OutputProfiles>
+                    
+                    <Providers>
+                        <RTMP/>
+                        <SRT/>
+                    </Providers>
+                    
+                    <Publishers>
+                        <AppWorkerCount>4</AppWorkerCount>
+                        <StreamWorkerCount>4</StreamWorkerCount>
+                        
+                        <OVT/>
+                        <WebRTC/>
+                        <LLHLS>
+                            <ChunkDuration>0.5</ChunkDuration>
+                            <SegmentDuration>6</SegmentDuration>
+                            <SegmentCount>10</SegmentCount>
+                        </LLHLS>
+                    </Publishers>
+                </Application>
+            </Applications>
+        </VirtualHost>
+    </VirtualHosts>
+</Server>

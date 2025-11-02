@@ -1,0 +1,47 @@
+version: '3.8'
+
+services:
+  # ==================== GATEWAY LAYER ====================
+  # gateway:
+  #   extends:
+  #     file: gateway/docker-compose.yml
+  #     service: haproxy
+
+  # ==================== ORIGIN CLUSTER ====================
+  origin-01:
+    extends:
+      file: origin/docker-compose.yml
+      service: ome-origin
+    environment:
+      - ORIGIN_PUBLIC_IP=42.114.248.169
+
+  # ==================== EDGE CLUSTER ====================
+  edge-01:
+    extends:
+      file: edge/docker-compose.yml
+      service: ome-edge-01
+    environment:
+      - EDGE_PUBLIC_IP=42.114.248.169
+
+  # edge-02:
+  #   extends:
+  #     file: edge/docker-compose.yml
+  #     service: ome-edge-02
+  #   environment:
+  #     - EDGE_PUBLIC_IP=203.0.113.21
+
+  # edge-03:
+  #   extends:
+  #     file: edge/docker-compose.yml
+  #     service: ome-edge-03
+  #   environment:
+  #     - EDGE_PUBLIC_IP=203.0.113.22
+
+networks:
+  ome_internal:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
+  ome_public:
+    driver: bridge

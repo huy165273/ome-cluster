@@ -1,0 +1,23 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  # Origin servers
+  - job_name: 'ome-origin'
+    static_configs:
+      - targets:
+          - '172.20.0.10:8081'
+        labels:
+          role: 'origin'
+          instance: 'origin-01'
+
+  # Edge servers
+  - job_name: 'ome-edge'
+    static_configs:
+      - targets:
+          - 'ome-edge-01:8081'
+          - 'ome-edge-02:8081'
+          - 'ome-edge-03:8081'
+        labels:
+          role: 'edge'

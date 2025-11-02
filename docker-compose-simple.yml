@@ -1,0 +1,83 @@
+version: '3.8'
+
+services:
+  # ==================== ORIGIN SERVER ====================
+  origin:
+    image: airensoft/ovenmediaengine:latest
+    container_name: ome-origin
+    hostname: origin
+    restart: unless-stopped
+
+    volumes:
+      - ./origin/config/Server.xml:/opt/ovenmediaengine/bin/origin_conf/Server.xml:ro
+      - ./origin/logs:/var/log/ovenmediaengine
+
+    ports:
+      # RTMP Input (for ffmpeg push)
+      - "1935:1935/tcp"
+
+      # OVT Protocol (for Edge to pull)
+      - "9000:9000/tcp"
+
+      # WebRTC (optional - for direct testing)
+      - "3333:3333/tcp"
+      - "3334:3334/tcp"
+      - "10000-10005:10000-10005/udp"
+
+      # LLHLS (optional - for direct testing)
+      - "8080:8080/tcp"
+
+      # Monitoring/API
+      - "8081:8081/tcp"
+
+    networks:
+      - ome_cluster
+
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8081/v1/stats"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+  # ==================== EDGE SERVER ====================
+  edge:
+    image: airensoft/ovenmediaengine:latest
+    container_name: ome-edge
+    hostname: edge
+    restart: unless-stopped
+    depends_on:
+      - origin
+
+    volumes:
+      - ./edge/config/Server.xml:/opt/ovenmediaengine/bin/origin_conf/Server.xml:ro
+      - ./edge/logs:/var/log/ovenmediaengine
+
+    ports:
+      # WebRTC Signalling (for viewers)
+      - "4333:3333/tcp"
+      - "4334:3334/tcp"
+
+      # WebRTC ICE ports (for viewers)
+      - "11000-11100:10000-10100/udp"
+
+      # LLHLS (for viewers)
+      - "9080:8080/tcp"
+
+      # Monitoring/API
+      - "9081:8081/tcp"
+
+    networks:
+      - ome_cluster
+
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8081/v1/stats"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+networks:
+  ome_cluster:
+    driver: bridge
+    name: ome_cluster

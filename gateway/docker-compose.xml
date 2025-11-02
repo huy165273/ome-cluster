@@ -1,0 +1,141 @@
+version: '3.8'
+
+services:
+  haproxy:
+    image: haproxy:2.8-alpine
+    container_name: rtmp-gateway
+    restart: unless-stopped
+    
+    volumes:
+      - ./haproxy/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    
+    ports:
+      - "1935:1935/tcp"    # RTMP
+      - "8404:8404/tcp"    # HAProxy Stats
+    
+    networks:
+      - ome_internal
+      - ome_public
+    
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:8404/stats"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "50m"
+        max-file: "3"
+
+  nginx-rtmp:
+    image: tiangolo/nginx-rtmp:latest
+    container_name: nginx-rtmp
+    restart: unless-stopped
+    
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    
+    ports:
+      - "11935:1935/tcp"   # RTMP with auth
+      - "8080:8080/tcp"    # HTTP API
+    
+    networks:
+      - ome_internal
+      - ome_public
+    
+    depends_on:
+      - redis
+    
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/stat"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  redis:
+    image: redis:7-alpine
+    container_name: redis-cache
+    restart: unless-stopped
+    
+    command: redis-server --maxmemory 256mb --maxmemory-policy allkeys-lru
+    
+    volumes:
+      - redis_data:/data
+    
+    networks:
+      - ome_internal
+    
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+
+volumes:
+  redis_data:
+
+networks:
+  ome_internal:
+    external: true
+    name: origin_ome_internal
+  ome_public:
+    driver: bridge
+```
+
+### **HAProxy Configuration** (`gateway/haproxy/haproxy.cfg`)
+```
+global
+    log stdout format raw local0
+    maxconn 50000
+    user haproxy
+    group haproxy
+    daemon
+    
+    # Performance tuning
+    tune.bufsize 32768
+    tune.maxrewrite 1024
+
+defaults
+    log global
+    mode tcp
+    option tcplog
+    option dontlognull
+    timeout connect 5s
+    timeout client  120s
+    timeout server  120s
+    retries 3
+
+# Stats interface
+listen stats
+    bind *:8404
+    mode http
+    stats enable
+    stats uri /stats
+    stats refresh 10s
+    stats admin if TRUE
+    stats auth admin:SecureP@ssw0rd123
+
+# RTMP Frontend
+frontend rtmp_frontend
+    bind *:1935
+    mode tcp
+    default_backend rtmp_origins
+    
+    # Log connections
+    log-format "%ci:%cp -> %fi:%fp [%t] %ft %b/%s %Tw/%Tc/%Tt %B %ts"
+
+# RTMP Backend (Origin servers)
+backend rtmp_origins
+    mode tcp
+    balance roundrobin
+    
+    # Health check
+    option tcp-check
+    tcp-check connect port 1935
+    
+    # Origin servers
+    server origin1 172.20.0.10:1935 check inter 5s rise 2 fall 3 maxconn 100
+    server origin2 172.20.0.11:1935 check inter 5s rise 2 fall 3 maxconn 100 backup
+    server origin3 172.20.0.12:1935 check inter 5s rise 2 fall 3 maxconn 100 backup
